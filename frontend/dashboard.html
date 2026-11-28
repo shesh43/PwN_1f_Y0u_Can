@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MEDIVULN-X — Patient Portal</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="app-shell">
+  <nav class="sidebar">
+    <div class="mark">
+      <div class="mark-icon">MX</div>
+      <div class="mark-text">MEDIVULN-X</div>
+    </div>
+
+    <nav>
+      <div class="nav-item active" data-section="overview">
+        <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg></span>
+        Overview
+      </div>
+      <div class="nav-item" data-section="records">
+        <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></span>
+        Health Records
+      </div>
+      <div class="nav-item" data-section="pharmacy">
+        <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg></span>
+        Prescriptions <span class="points-badge" id="pointsBadge" style="display:none;"></span>
+      </div>
+      <div class="nav-item" data-section="messages">
+        <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span>
+        Messages
+      </div>
+      <div class="nav-item" data-section="assistant">
+        <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg></span>
+        AI Assistant
+      </div>
+      <div class="nav-item" data-section="import">
+        <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg></span>
+        Import Records
+      </div>
+      <div class="nav-item" data-section="apps">
+        <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg></span>
+        Connected Apps
+      </div>
+      <div class="nav-item" data-section="admin">
+        <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></span>
+        Admin Panel
+      </div>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="identity">
+        <div class="avatar" id="avatarInitial">·</div>
+        <div class="identity-text">
+          <div class="identity-name" id="whoamiName">Loading…</div>
+          <div class="identity-role" id="whoamiRole">&nbsp;</div>
+        </div>
+      </div>
+      <button class="logout-link" id="logout">Sign out</button>
+    </div>
+  </nav>
+
+  <div class="main">
+    <header class="topbar">
+      <h1 id="pageTitle">Overview</h1>
+      <div class="topbar-meta" id="pageMeta"></div>
+    </header>
+
+    <div class="content" style="padding:24px;">
+
+      <!-- OVERVIEW -->
+      <section class="section-view active" id="view-overview">
+        <div class="panel">
+          <div class="panel-header">
+            <div>
+              <h2>Look up a record</h2>
+              <div class="panel-sub">Fetch any record by its ID</div>
+            </div>
+          </div>
+          <div class="panel-body">
+            <div class="inline-form">
+              <div class="field"><label>Record ID</label><input id="lookupId" type="number" placeholder="e.g. 3"></div>
+              <button class="btn-secondary" id="lookupBtn">Fetch record</button>
+            </div>
+            <div class="result-banner" id="lookupResult"></div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <div><h2>My health records</h2><div class="panel-sub">Recent entries from you and your care team</div></div>
+            <button class="btn-secondary btn-sm" id="refreshOverview">Refresh</button>
+          </div>
+          <div class="panel-body flush" id="overviewRecords"><div class="empty-state">No records yet.</div></div>
+        </div>
+      </section>
+
+      <!-- HEALTH RECORDS -->
+      <section class="section-view" id="view-records">
+        <div class="panel">
+          <div class="panel-header">
+            <div><h2>My health records</h2><div class="panel-sub">Lab reports, imaging, and notes</div></div>
+            <button class="btn-secondary btn-sm" id="loadRecords">Refresh</button>
+          </div>
+          <div class="panel-body flush" id="records"><div class="empty-state">Click Refresh to load your records.</div></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header"><div><h2>Add a note</h2><div class="panel-sub">Add a personal note to your record</div></div></div>
+          <div class="panel-body">
+            <div class="field"><label>Title</label><input id="recTitle" placeholder="e.g. Follow-up reminder"></div>
+            <div class="field"><label>Content</label><textarea id="recContent" placeholder="Write your note…"></textarea></div>
+            <button class="btn-primary" style="width:auto;" id="addRecord">Add note</button>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header"><div><h2>Backup &amp; restore</h2><div class="panel-sub">Export or restore your records as a portable backup</div></div></div>
+          <div class="panel-body">
+            <div class="inline-form">
+              <button class="btn-secondary" id="exportBackup">Export backup</button>
+              <button class="btn-secondary" id="importBackupBtn">Import backup</button>
+            </div>
+            <div class="result-banner" id="backupResult"></div>
+            <textarea id="importBackupData" placeholder="Paste backup data here, then click Import again…" style="width:100%;min-height:60px;font-size:12px;font-family:monospace;padding:8px;border:1px solid var(--border);border-radius:6px;display:none;margin-top:10px;"></textarea>
+          </div>
+        </div>
+      </section>
+
+      <!-- PHARMACY -->
+      <section class="section-view" id="view-pharmacy">
+        <div class="panel">
+          <div class="panel-header">
+            <div><h2>Loyalty rewards</h2><div class="panel-sub">Earn and redeem points for healthcare benefits</div></div>
+            <button class="btn-secondary btn-sm" id="refreshPoints">Refresh</button>
+          </div>
+          <div class="panel-body">
+            <div style="margin-bottom:14px;"><span style="font-size:28px;font-weight:700;color:var(--primary);" id="pointsDisplay">—</span> <span style="font-size:13px;color:var(--text-faint);">loyalty points</span></div>
+            <div class="inline-form">
+              <button class="btn-secondary" id="redeemConsultation">Redeem: Free consultation (100 pts)</button>
+              <button class="btn-secondary" id="redeemWellness">Redeem: Wellness kit (250 pts)</button>
+            </div>
+            <div class="result-banner" id="redeemResult"></div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header"><div><h2>Prescriptions</h2><div class="panel-sub">View active prescriptions by patient ID</div></div></div>
+          <div class="panel-body">
+            <div class="inline-form">
+              <div class="field"><label>Patient ID</label><input id="rxPatientId" type="number" placeholder="e.g. 1"></div>
+              <button class="btn-secondary" id="loadRx">Load</button>
+            </div>
+          </div>
+          <div class="panel-body flush" id="rxList"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header"><div><h2>Request a refill</h2><div class="panel-sub">Request additional medication on an active prescription</div></div></div>
+          <div class="panel-body">
+            <div class="form-row">
+              <div class="field"><label>Prescription ID</label><input id="refillPrescriptionId" type="number" placeholder="e.g. 1"></div>
+              <div class="field"><label>Quantity</label><input id="refillQty" type="number" placeholder="e.g. 30"></div>
+            </div>
+            <button class="btn-primary" style="width:auto;" id="refillBtn">Request refill</button>
+            <div class="result-banner" id="refillResult"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- MESSAGES -->
+      <section class="section-view" id="view-messages">
+        <div class="panel">
+          <div class="panel-header"><div><h2>Send a message</h2><div class="panel-sub">Message a member of your care team</div></div></div>
+          <div class="panel-body">
+            <div class="field"><label>Recipient user ID</label><input id="msgTo" type="number" placeholder="e.g. 3"></div>
+            <div class="field"><label>Message</label><textarea id="msgBody" placeholder="Write your message…"></textarea></div>
+            <button class="btn-primary" style="width:auto;" id="msgSend">Send message</button>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-header"><div><h2>View a thread</h2><div class="panel-sub">View messages exchanged with a user ID</div></div></div>
+          <div class="panel-body">
+            <div class="inline-form">
+              <div class="field"><label>User ID</label><input id="threadWith" type="number" placeholder="e.g. 3"></div>
+              <button class="btn-secondary" id="threadLoad">Load thread</button>
+            </div>
+          </div>
+          <div class="panel-body flush" id="msgThread"></div>
+        </div>
+      </section>
+
+      <!-- AI ASSISTANT -->
+      <section class="section-view" id="view-assistant">
+        <div class="panel">
+          <div class="panel-header"><div><h2>AI symptom checker</h2><div class="panel-sub">Describe how you're feeling for general guidance</div></div></div>
+          <div class="chat-thread" id="chatLog"></div>
+          <div class="chat-input-row">
+            <input id="chatInput" placeholder="Describe your symptoms…">
+            <button class="btn-primary" style="width:auto;" id="chatSend">Send</button>
+          </div>
+          <div class="disclaimer-note" style="padding:0 20px 16px;">This assistant does not provide medical diagnoses. For emergencies, contact your care team directly.</div>
+        </div>
+      </section>
+
+      <!-- IMPORT RECORDS -->
+      <section class="section-view" id="view-import">
+        <div class="panel">
+          <div class="panel-header"><div><h2>Import from URL</h2><div class="panel-sub">Fetch a lab report or document from an external URL</div></div></div>
+          <div class="panel-body">
+            <div class="field"><label>Title</label><input id="importTitle" placeholder="e.g. Quest Diagnostics — Q3 Panel"></div>
+            <div class="field"><label>Source URL</label><input id="importUrl" placeholder="https://provider.example.com/report.pdf"></div>
+            <button class="btn-primary" style="width:auto;" id="importBtn">Import record</button>
+            <div class="result-banner" id="importResult"></div>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-header"><div><h2>Upload a file</h2><div class="panel-sub">Upload a document, image, or report from your device</div></div></div>
+          <div class="panel-body">
+            <div class="field"><label>Title</label><input id="uploadTitle" placeholder="e.g. Chest X-Ray"></div>
+            <div class="field"><label>File</label><input type="file" id="uploadFile"></div>
+            <button class="btn-primary" style="width:auto;" id="uploadBtn">Upload</button>
+            <div class="result-banner" id="uploadResult"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- CONNECTED APPS -->
+      <section class="section-view" id="view-apps">
+        <div class="panel">
+          <div class="panel-header">
+            <div><h2>Connected applications</h2><div class="panel-sub">Third-party apps granted access to your health data</div></div>
+            <a href="consent.html?client_id=wellness-app-123&redirect_uri=https://wellnessapp.example.com/callback&scope=patient%2FPatient.read&state=demo" class="btn-secondary btn-sm">Authorize new app</a>
+          </div>
+          <div class="panel-body flush">
+            <div class="row-item">
+              <div>
+                <div class="row-title">ThirdParty Wellness App</div>
+                <div class="row-meta">Scope: patient/Patient.read</div>
+              </div>
+              <span class="tag">connected</span>
+            </div>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-header"><div><h2>Your FHIR data</h2><div class="panel-sub">View your health records in FHIR R4 format</div></div></div>
+          <div class="panel-body">
+            <div class="inline-form">
+              <button class="btn-secondary" id="fhirPatientBtn">View Patient resource</button>
+              <button class="btn-secondary" id="fhirObsBtn">View Observations</button>
+              <button class="btn-secondary" id="fhirMedBtn">View Medications</button>
+            </div>
+            <pre class="result-banner" id="fhirResult" style="font-family:monospace;white-space:pre-wrap;"></pre>
+          </div>
+        </div>
+      </section>
+
+      <!-- ADMIN PANEL -->
+      <section class="section-view" id="view-admin">
+        <div class="panel">
+          <div class="panel-header">
+            <div><h2>All users</h2><div class="panel-sub">Platform user directory</div></div>
+            <button class="btn-secondary btn-sm" id="loadUsers">Load</button>
+          </div>
+          <div class="panel-body flush" id="userList"><div class="empty-state">Click Load to fetch the user directory.</div></div>
+        </div>
+        <div class="panel">
+          <div class="panel-header">
+            <div><h2>Audit log</h2><div class="panel-sub">System activity log</div></div>
+            <button class="btn-secondary btn-sm" id="loadAudit">Load</button>
+          </div>
+          <div class="panel-body flush" id="auditLog"><div class="empty-state">Click Load to fetch the audit log.</div></div>
+        </div>
+      </section>
+
+    </div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+<script>
+const SECTIONS = ['overview','records','pharmacy','messages','assistant','import','apps','admin'];
+const TITLES   = {overview:'Overview',records:'Health Records',pharmacy:'Prescriptions',messages:'Messages',assistant:'AI Assistant',import:'Import Records',apps:'Connected Apps',admin:'Admin Panel'};
+let currentUserId = null;
+
+function showSection(name) {
+  SECTIONS.forEach(s => {
+    document.getElementById('view-'+s).classList.toggle('active', s===name);
+    document.querySelector(`[data-section="${s}"]`).classList.toggle('active', s===name);
+  });
+  document.getElementById('pageTitle').textContent = TITLES[name]||name;
+}
+document.querySelectorAll('[data-section]').forEach(el => el.addEventListener('click', () => showSection(el.dataset.section)));
+
+function showBanner(id, text) {
+  const el = document.getElementById(id);
+  el.textContent = text;
+  el.classList.add('show');
+}
+
+(async () => {
+  try {
+    const me = await api('/api/v2/auth/me');
+    currentUserId = me.id;
+    document.getElementById('whoamiName').textContent = me.full_name || me.email;
+    document.getElementById('whoamiRole').textContent = me.role;
+    document.getElementById('avatarInitial').textContent = (me.full_name||me.email)[0].toUpperCase();
+    document.getElementById('pageMeta').textContent = 'Patient ID: ' + me.id;
+    loadOverviewRecords();
+    loadPoints();
+  } catch(e) { window.location.href='index.html'; }
+})();
+
+document.getElementById('logout').addEventListener('click', () => { localStorage.clear(); window.location.href='index.html'; });
+
+function recordRow(r) {
+  return `<div class="row-item" style="display:block;">
+    <div class="row-title">${r.title} <span class="tag">${r.record_type||''}</span></div>
+    <div class="row-meta">#${r.id} · ${r.created_at ? r.created_at.slice(0,10) : ''}</div>
+    <div class="row-body">${r.content_text||''}</div>
+    <div style="display:flex;gap:8px;margin-top:10px;">
+      <button class="btn-sm btn-secondary" onclick="shareRecord(${r.id})">Share link</button>
+      <button class="btn-sm btn-secondary" onclick="generateSummary(${r.id})">Generate summary</button>
+    </div>
+    <div class="result-banner" id="share-${r.id}" style="font-family:monospace;font-size:11px;word-break:break-all;"></div>
+    <div class="result-banner" id="summary-${r.id}" style="white-space:pre-wrap;"></div>
+  </div>`;
+}
+
+function overviewRow(r) {
+  // Lightweight, read-only preview - deliberately does NOT reuse
+  // recordRow()'s share/summary buttons, which would create duplicate
+  // element IDs between this section and Health Records (the section
+  // that owns those actions). See VULNS.md / build notes for why.
+  return `<div class="row-item" style="display:block;">
+    <div class="row-title">${r.title} <span class="tag">${r.record_type||''}</span></div>
+    <div class="row-meta">#${r.id} · ${r.created_at ? r.created_at.slice(0,10) : ''}</div>
+    <div class="row-body">${r.content_text||''}</div>
+  </div>`;
+}
+async function loadOverviewRecords() {
+  const el = document.getElementById('overviewRecords');
+  try {
+    const recs = await api('/api/v2/records');
+    el.innerHTML = recs.length ? recs.map(overviewRow).join('') : '<div class="empty-state">No records yet.</div>';
+  } catch(e) { el.innerHTML = '<div class="empty-state">Could not load records.</div>'; }
+}
+document.getElementById('refreshOverview').addEventListener('click', loadOverviewRecords);
+
+document.getElementById('lookupBtn').addEventListener('click', async () => {
+  const id = document.getElementById('lookupId').value;
+  if (!id) return;
+  try {
+    const r = await api('/api/v2/records/'+id);
+    showBanner('lookupResult', `${r.title} (owner_id: ${r.owner_id}) — ${r.content_text||''}`);
+  } catch(e) { showBanner('lookupResult', e.message); }
+});
+
+async function loadRecords() {
+  const el = document.getElementById('records');
+  try {
+    const recs = await api('/api/v2/records');
+    el.innerHTML = recs.length ? recs.map(recordRow).join('') : '<div class="empty-state">No records yet.</div>';
+  } catch(e) { el.innerHTML = '<div class="empty-state">Could not load.</div>'; }
+}
+document.getElementById('loadRecords').addEventListener('click', loadRecords);
+
+async function shareRecord(id) {
+  try {
+    const d = await api('/api/v2/records/'+id+'/share-link','POST');
+    showBanner('share-'+id, API_BASE + '/api/v2/records/shared/' + d.share_token);
+  } catch(e) { showBanner('share-'+id, e.message); }
+}
+async function generateSummary(id) {
+  try {
+    const d = await api('/api/v2/records/'+id+'/summary');
+    showBanner('summary-'+id, d.summary);
+  } catch(e) { showBanner('summary-'+id, e.message); }
+}
+
+document.getElementById('addRecord').addEventListener('click', async () => {
+  try {
+    await api('/api/v2/records','POST',{title:document.getElementById('recTitle').value,record_type:'note',content_text:document.getElementById('recContent').value,is_shared_with_doctor:false});
+    document.getElementById('recTitle').value=''; document.getElementById('recContent').value='';
+    loadRecords();
+  } catch(e) { alert(e.message); }
+});
+
+document.getElementById('exportBackup').addEventListener('click', async () => {
+  try {
+    const d = await api('/api/v2/records/export-backup','POST');
+    showBanner('backupResult', 'Backup exported: ' + d.backup_data.slice(0,80)+'…');
+    const ta = document.getElementById('importBackupData');
+    ta.value = d.backup_data;
+  } catch(e) { showBanner('backupResult', e.message); }
+});
+document.getElementById('importBackupBtn').addEventListener('click', async () => {
+  const ta = document.getElementById('importBackupData');
+  if (ta.style.display==='none') { ta.style.display='block'; ta.focus(); return; }
+  try {
+    const d = await api('/api/v2/records/import-backup','POST',{backup_data:ta.value.trim()});
+    showBanner('backupResult', 'Restored: '+(d.records_created.join(', ')||'(none)'));
+    ta.value=''; ta.style.display='none';
+    loadRecords();
+  } catch(e) { showBanner('backupResult', e.message); }
+});
+
+async function loadPoints() {
+  try {
+    const d = await api('/api/v2/pharmacy/my-points');
+    document.getElementById('pointsDisplay').textContent = d.loyalty_points;
+    const badge = document.getElementById('pointsBadge');
+    badge.textContent = d.loyalty_points + ' pts';
+    badge.style.display = 'inline';
+  } catch(e) {}
+}
+document.getElementById('refreshPoints').addEventListener('click', loadPoints);
+async function redeem(reward_id) {
+  try {
+    const d = await api('/api/v2/pharmacy/redeem-reward','POST',{reward_id});
+    showBanner('redeemResult', 'Redeemed! Remaining points: '+d.remaining_points);
+    loadPoints();
+  } catch(e) { showBanner('redeemResult', e.message); }
+}
+document.getElementById('redeemConsultation').addEventListener('click',()=>redeem('free_consultation'));
+document.getElementById('redeemWellness').addEventListener('click',()=>redeem('premium_wellness_kit'));
+
+document.getElementById('loadRx').addEventListener('click', async () => {
+  const pid = document.getElementById('rxPatientId').value;
+  const el  = document.getElementById('rxList');
+  if (!pid) return;
+  try {
+    const rxs = await api('/api/v2/pharmacy/prescriptions/'+pid);
+    el.innerHTML = rxs.length ? rxs.map(rx=>`<div class="row-item" style="display:block;"><div class="row-title">${rx.medication} <span class="tag">${rx.status}</span></div><div class="row-meta">#${rx.id} · Qty ${rx.quantity} · Refills ${rx.refills_used}/${rx.refills_allowed} · $${rx.unit_price}/unit</div></div>`).join('') : '<div class="empty-state">No prescriptions.</div>';
+  } catch(e) { el.innerHTML='<div class="empty-state">'+e.message+'</div>'; }
+});
+document.getElementById('refillBtn').addEventListener('click', async () => {
+  try {
+    const d = await api('/api/v2/pharmacy/refill','POST',{prescription_id:+document.getElementById('refillPrescriptionId').value,quantity:+document.getElementById('refillQty').value});
+    showBanner('refillResult', 'Status: '+d.status+' · Qty: '+d.quantity+' · Total: $'+d.total_price);
+  } catch(e) { showBanner('refillResult', e.message); }
+});
+
+document.getElementById('msgSend').addEventListener('click', async () => {
+  try {
+    await api('/api/v2/messages','POST',{recipient_id:+document.getElementById('msgTo').value,body:document.getElementById('msgBody').value});
+    document.getElementById('msgBody').value=''; alert('Sent.');
+  } catch(e) { alert(e.message); }
+});
+document.getElementById('threadLoad').addEventListener('click', async () => {
+  const uid = document.getElementById('threadWith').value;
+  const el  = document.getElementById('msgThread');
+  if (!uid) return;
+  try {
+    const msgs = await api('/api/v2/messages/thread/'+uid);
+    el.innerHTML = msgs.length ? msgs.map(m=>`<div class="row-item" style="display:block;"><div class="row-meta">${m.sender_id===currentUserId?'You':'User '+m.sender_id} · ${(m.created_at||'').slice(0,10)}</div><div class="row-body">${m.body}</div></div>`).join('') : '<div class="empty-state">No messages.</div>';
+  } catch(e) { el.innerHTML='<div class="empty-state">'+e.message+'</div>'; }
+});
+
+let sessionId = null;
+document.getElementById('chatSend').addEventListener('click', async () => {
+  const inp = document.getElementById('chatInput');
+  const log = document.getElementById('chatLog');
+  const msg = inp.value.trim();
+  if (!msg) return;
+  inp.value='';
+  log.innerHTML += `<div class="chat-msg user"><div class="chat-bubble">${msg}</div></div>`;
+  log.scrollTop = log.scrollHeight;
+  try {
+    const d = await api('/api/v2/chatbot/chat','POST',{message:msg,session_id:sessionId});
+    sessionId = d.session_id;
+    log.innerHTML += `<div class="chat-msg assistant"><div class="chat-bubble">${d.reply}</div></div>`;
+    if (d.tool_calls && d.tool_calls.length) {
+      d.tool_calls.forEach(tc => {
+        log.innerHTML += `<div class="chat-msg assistant"><div class="chat-bubble" style="font-size:11px;font-family:monospace;color:var(--text-faint);">[tool: ${tc.tool}] ${JSON.stringify(tc.result).slice(0,140)}</div></div>`;
+      });
+    }
+    log.scrollTop = log.scrollHeight;
+  } catch(e) { log.innerHTML += `<div class="chat-msg assistant"><div class="chat-bubble" style="color:var(--danger);">${e.message}</div></div>`; }
+});
+document.getElementById('chatInput').addEventListener('keydown', e => { if (e.key==='Enter') document.getElementById('chatSend').click(); });
+
+document.getElementById('importBtn').addEventListener('click', async () => {
+  try {
+    const d = await api('/api/v2/records/fetch-from-url','POST',{title:document.getElementById('importTitle').value,source_url:document.getElementById('importUrl').value});
+    showBanner('importResult', 'Imported: "'+d.title+'" ('+(d.content_text||'').slice(0,60)+'…)');
+  } catch(e) { showBanner('importResult', e.message); }
+});
+document.getElementById('uploadBtn').addEventListener('click', async () => {
+  const file = document.getElementById('uploadFile').files[0];
+  if (!file) { alert('Select a file first.'); return; }
+  const form = new FormData();
+  form.append('file', file);
+  form.append('title', document.getElementById('uploadTitle').value || file.name);
+  form.append('owner_id', currentUserId||'1');
+  try {
+    const headers = {};
+    const token = localStorage.getItem('access_token');
+    if (token) headers['Authorization']='Bearer '+token;
+    const res  = await fetch(API_BASE+'/api/v2/records/upload',{method:'POST',headers,body:form});
+    const data = await res.json();
+    showBanner('uploadResult', 'Uploaded: '+data.stored_as);
+  } catch(e) { showBanner('uploadResult', e.message); }
+});
+
+async function getFhirToken() {
+  const me = await api('/api/v2/auth/me');
+  const consent = await api('/oauth/consent','POST',{client_id:'wellness-app-123',redirect_uri:'https://wellnessapp.example.com/callback',scope:'patient/Patient.read',state:'ui',patient_id:me.id});
+  const match = consent.redirect_to.match(/code=([^&]+)/);
+  const code = match ? match[1] : null;
+  const tok = await api('/oauth/token','POST',{grant_type:'authorization_code',code,client_id:'wellness-app-123'});
+  return tok.access_token;
+}
+async function fetchFhir(path) {
+  try {
+    const tok = await getFhirToken();
+    const res = await fetch(API_BASE+path,{headers:{'Authorization':'Bearer '+tok}});
+    const data = await res.json();
+    showBanner('fhirResult', JSON.stringify(data, null, 2));
+  } catch(e) { showBanner('fhirResult', e.message); }
+}
+document.getElementById('fhirPatientBtn').addEventListener('click', async () => { const me = await api('/api/v2/auth/me'); fetchFhir('/fhir/Patient/'+me.id); });
+document.getElementById('fhirObsBtn').addEventListener('click', async () => { const me = await api('/api/v2/auth/me'); fetchFhir('/fhir/Observation?patient='+me.id); });
+document.getElementById('fhirMedBtn').addEventListener('click', async () => { const me = await api('/api/v2/auth/me'); fetchFhir('/fhir/MedicationRequest?patient='+me.id); });
+
+document.getElementById('loadUsers').addEventListener('click', async () => {
+  const el = document.getElementById('userList');
+  try {
+    const users = await api('/api/v2/users');
+    el.innerHTML = users.length ? users.map(u=>`<div class="row-item" style="display:block;"><div class="row-title">${u.full_name||u.email} <span class="tag">${u.role}</span></div><div class="row-meta">#${u.id} · ${u.email} · active: ${u.is_active}</div></div>`).join('') : '<div class="empty-state">No users.</div>';
+  } catch(e) { el.innerHTML='<div class="empty-state">'+e.message+'</div>'; }
+});
+document.getElementById('loadAudit').addEventListener('click', async () => {
+  const el = document.getElementById('auditLog');
+  try {
+    const logs = await api('/api/v2/admin/audit-logs');
+    el.innerHTML = logs.length ? logs.map(l=>`<div class="row-item" style="display:block;"><div class="row-meta">${(l.created_at||'').slice(0,19)}</div><div class="row-title">${l.action}</div></div>`).join('') : '<div class="empty-state">Audit log is empty.</div>';
+  } catch(e) { el.innerHTML='<div class="empty-state">'+e.message+'</div>'; }
+});
+</script>
+</body>
+</html>

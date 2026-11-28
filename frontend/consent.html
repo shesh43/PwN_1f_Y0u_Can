@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Authorize access — MEDIVULN-X</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="auth-shell">
+    <div class="auth-side">
+      <div class="mark">
+        <div class="mark-icon">MX</div>
+        <div class="mark-text">MEDIVULN-X</div>
+      </div>
+      <h1>Third-party app authorization.</h1>
+      <p>Review what this application is requesting before approving. You can revoke access at any time from Connected Apps.</p>
+      <div class="disclosure">
+        This is a training environment built for security research. Do not enter real personal or medical information.
+      </div>
+    </div>
+    <div class="auth-form-panel">
+      <h2>Authorize access</h2>
+      <p class="sub" id="appDesc">An application is requesting access to your health data.</p>
+      <div class="error-banner" id="err"></div>
+      <div class="success-banner" id="ok" style="display:none;"></div>
+
+      <div class="panel" style="margin:10px 0 18px;">
+        <div class="panel-header">
+          <div><h2 id="clientName">Loading…</h2><div class="panel-sub">is requesting the following access</div></div>
+        </div>
+        <div class="panel-body">
+          <div id="scopeDisplay" style="font-size:13px;"></div>
+          <div style="margin-top:10px;font-size:12px;color:var(--text-faint);">
+            Redirect URI: <span id="redirectDisplay" style="color:#0e6b5c;word-break:break-all;"></span>
+          </div>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:10px;">
+        <button class="btn-primary" id="approveBtn" style="flex:1;">Approve</button>
+        <button class="btn-secondary" id="denyBtn" style="flex:1;">Deny</button>
+      </div>
+      <p class="auth-switch" style="margin-top:16px;"><a href="dashboard.html">Back to dashboard</a></p>
+    </div>
+  </div>
+  <script src="app.js"></script>
+  <script>
+    const params = new URLSearchParams(location.search);
+    const clientId    = params.get('client_id') || 'wellness-app-123';
+    const redirectUri = params.get('redirect_uri') || '';
+    const scope       = params.get('scope') || 'patient/Patient.read';
+    const state       = params.get('state') || '';
+
+    document.getElementById('redirectDisplay').textContent = redirectUri || '(none)';
+    document.getElementById('scopeDisplay').textContent = 'Scope: ' + scope;
+
+    (async () => {
+      try {
+        const data = await api(`/oauth/authorize?client_id=${encodeURIComponent(clientId)}&redirect_uri=${encodeURIComponent(redirectUri)}&scope=${encodeURIComponent(scope)}&state=${encodeURIComponent(state)}`);
+        document.getElementById('clientName').textContent = data.client_name || clientId;
+        document.getElementById('appDesc').textContent = `"${data.client_name}" is requesting access to your health data.`;
+      } catch(e) {
+        const err = document.getElementById('err');
+        err.textContent = 'Could not load app info: ' + e.message;
+        err.classList.add('show');
+      }
+    })();
+
+    document.getElementById('approveBtn').addEventListener('click', async () => {
+      const err = document.getElementById('err');
+      const ok  = document.getElementById('ok');
+      err.classList.remove('show'); ok.style.display = 'none';
+      try {
+        const me = await api('/api/v2/auth/me');
+        const data = await api('/oauth/consent', 'POST', {
+          client_id: clientId,
+          redirect_uri: redirectUri,
+          scope: scope,
+          state: state,
+          patient_id: me.id
+        });
+        if (!data.redirect_to) {
+          throw new Error('Authorization server did not return a redirect target');
+        }
+        ok.textContent = 'Access approved. Redirecting to the authorization callback...';
+        ok.style.display = 'block';
+        document.getElementById('approveBtn').disabled = true;
+        window.location.assign(data.redirect_to);
+      } catch(ex) {
+        err.textContent = ex.message;
+        err.classList.add('show');
+      }
+    });
+
+    document.getElementById('denyBtn').addEventListener('click', () => { window.location.href = 'dashboard.html'; });
+  </script>
+</body>
+</html>

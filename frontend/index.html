@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sign in — MEDIVULN-X</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="auth-shell">
+    <div class="auth-side">
+      <div class="mark">
+        <div class="mark-icon">MX</div>
+        <div class="mark-text">MEDIVULN-X</div>
+      </div>
+      <h1>Your care team, your records, in one place.</h1>
+      <p>View lab results, manage prescriptions, message your care team, and get instant guidance from your health assistant — all in one secure portal.</p>
+      <div class="disclosure">
+        This is a training environment built for security research. Do not enter real personal or medical information.
+      </div>
+    </div>
+    <div class="auth-form-panel">
+      <h2>Sign in</h2>
+      <p class="sub">Enter your details to access your patient portal.</p>
+      <div class="error-banner" id="err"></div>
+      <form id="loginForm">
+        <div class="field">
+          <label for="email">Email address</label>
+          <input type="email" id="email" placeholder="you@example.com" required>
+        </div>
+        <div class="field">
+          <label for="password">Password</label>
+          <input type="password" id="password" placeholder="••••••••" required>
+        </div>
+        <button type="submit" class="btn-primary">Sign in</button>
+        <p style="text-align:center;margin-top:10px;font-size:13px;">
+          <a href="forgot-password.html" style="color:#0e6b5c;text-decoration:none;">Forgot your password?</a>
+        </p>
+      </form>
+      <p class="auth-switch">Don't have an account? <a href="register.html">Create one</a></p>
+    </div>
+  </div>
+  <script src="app.js"></script>
+  <script>
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email = document.getElementById('email').value;
+      const password = document.getElementById('password').value;
+      const errBox = document.getElementById('err');
+      errBox.classList.remove('show');
+      try {
+        const data = await api('/api/v2/auth/login', 'POST', { email, password });
+        localStorage.setItem('access_token', data.access_token);
+        localStorage.setItem('refresh_token', data.refresh_token);
+        window.location.href = 'dashboard.html';
+      } catch (err) {
+        errBox.textContent = err.message;
+        errBox.classList.add('show');
+      }
+    });
+  </script>
+</body>
+</html>
