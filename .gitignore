@@ -1,0 +1,10 @@
+﻿backend/aegis.db
+backend/medivulnx.db
+venv/
+backend/venv/
+__pycache__/
+*.py[cod]
+.env
+
+backend/uploads/*
+!backend/uploads/.gitkeep
