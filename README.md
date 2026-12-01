@@ -151,7 +151,8 @@ The API health response should report `"status": "ok"` and the frontend
 request should return status `200`. These are startup checks only; they do
 not verify or reproduce the intentionally vulnerable behaviors. For the
 finding-by-finding evidence status, see the verification section in
-[`VULNS.md`](VULNS.md) and Appendix C in [`okok.md`](okok.md).
+[`VULNS.md`](VULNS.md) and Appendix C in the
+[consolidated pentest report](<MEDIVULNX Pentest Report..md>).
 
 For one repeatable command that runs the focused backend tests and checks
 the expected local API health/docs and frontend endpoints, use a third
@@ -215,10 +216,13 @@ vulnerability. A passing test run means only those listed tests passed.
 
 The current inventory distinguishes 30 primary entries (29 app findings and
 the optional standalone lab) from six excluded notes or observations. Of the
-30, 19 have limited current-build behavior checks recorded and 11 lack
-exploit-specific current-build confirmation. “Limited check” does not mean
+30, 20 have limited current-build behavior checks recorded and 10 lack
+exploit-specific confirmation from assistant-run checks. The separate
+11-finding document contains author-reported results; only RACE-01 was
+independently replayed in the current review. “Limited check” does not mean
 every impact or end-to-end attack chain was reproduced. See the evidence
-matrix in [`okok.md`](okok.md) before treating a POC as verified.
+matrix in the [consolidated pentest report](<MEDIVULNX Pentest Report..md>)
+before treating a POC as verified.
 
 ---
 
@@ -294,8 +298,9 @@ application as an attacker would.
 - Request-smuggling demonstration outside the main API
 - Audit logging gaps and dependency review candidates
 
-See [`VULNS.md`](VULNS.md) for an organized answer key and exploitation
-starting points. Use [`okok.md`](okok.md) for the consolidated pentest report.
+See [`VULNS.md`](VULNS.md) for an organized answer key and exercise
+starting points. Use the [consolidated pentest report](<MEDIVULNX Pentest Report..md>)
+for the current evidence matrix.
 
 ---
 

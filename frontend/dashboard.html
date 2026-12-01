@@ -300,6 +300,11 @@ function showBanner(id, text) {
   el.classList.add('show');
 }
 
+function escapeHtml(value) {
+  const entities = {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'};
+  return String(value == null ? '' : value).replace(/[&<>"']/g, character => entities[character]);
+}
+
 (async () => {
   try {
     const me = await api('/api/v2/auth/me');
@@ -316,16 +321,17 @@ function showBanner(id, text) {
 document.getElementById('logout').addEventListener('click', () => { localStorage.clear(); window.location.href='index.html'; });
 
 function recordRow(r) {
+  const recordId = Number(r.id);
   return `<div class="row-item" style="display:block;">
-    <div class="row-title">${r.title} <span class="tag">${r.record_type||''}</span></div>
-    <div class="row-meta">#${r.id} · ${r.created_at ? r.created_at.slice(0,10) : ''}</div>
-    <div class="row-body">${r.content_text||''}</div>
+    <div class="row-title">${escapeHtml(r.title)} <span class="tag">${escapeHtml(r.record_type||'')}</span></div>
+    <div class="row-meta">#${escapeHtml(r.id)} · ${escapeHtml(r.created_at ? r.created_at.slice(0,10) : '')}</div>
+    <div class="row-body">${escapeHtml(r.content_text||'')}</div>
     <div style="display:flex;gap:8px;margin-top:10px;">
-      <button class="btn-sm btn-secondary" onclick="shareRecord(${r.id})">Share link</button>
-      <button class="btn-sm btn-secondary" onclick="generateSummary(${r.id})">Generate summary</button>
+      <button class="btn-sm btn-secondary" onclick="shareRecord(${recordId})">Share link</button>
+      <button class="btn-sm btn-secondary" onclick="generateSummary(${recordId})">Generate summary</button>
     </div>
-    <div class="result-banner" id="share-${r.id}" style="font-family:monospace;font-size:11px;word-break:break-all;"></div>
-    <div class="result-banner" id="summary-${r.id}" style="white-space:pre-wrap;"></div>
+    <div class="result-banner" id="share-${escapeHtml(r.id)}" style="font-family:monospace;font-size:11px;word-break:break-all;"></div>
+    <div class="result-banner" id="summary-${escapeHtml(r.id)}" style="white-space:pre-wrap;"></div>
   </div>`;
 }
 
@@ -335,9 +341,9 @@ function overviewRow(r) {
   // element IDs between this section and Health Records (the section
   // that owns those actions). See VULNS.md / build notes for why.
   return `<div class="row-item" style="display:block;">
-    <div class="row-title">${r.title} <span class="tag">${r.record_type||''}</span></div>
-    <div class="row-meta">#${r.id} · ${r.created_at ? r.created_at.slice(0,10) : ''}</div>
-    <div class="row-body">${r.content_text||''}</div>
+    <div class="row-title">${escapeHtml(r.title)} <span class="tag">${escapeHtml(r.record_type||'')}</span></div>
+    <div class="row-meta">#${escapeHtml(r.id)} · ${escapeHtml(r.created_at ? r.created_at.slice(0,10) : '')}</div>
+    <div class="row-body">${escapeHtml(r.content_text||'')}</div>
   </div>`;
 }
 async function loadOverviewRecords() {
@@ -433,8 +439,8 @@ document.getElementById('loadRx').addEventListener('click', async () => {
   if (!pid) return;
   try {
     const rxs = await api('/api/v2/pharmacy/prescriptions/'+pid);
-    el.innerHTML = rxs.length ? rxs.map(rx=>`<div class="row-item" style="display:block;"><div class="row-title">${rx.medication} <span class="tag">${rx.status}</span></div><div class="row-meta">#${rx.id} · Qty ${rx.quantity} · Refills ${rx.refills_used}/${rx.refills_allowed} · $${rx.unit_price}/unit</div></div>`).join('') : '<div class="empty-state">No prescriptions.</div>';
-  } catch(e) { el.innerHTML='<div class="empty-state">'+e.message+'</div>'; }
+    el.innerHTML = rxs.length ? rxs.map(rx=>`<div class="row-item" style="display:block;"><div class="row-title">${escapeHtml(rx.medication)} <span class="tag">${escapeHtml(rx.status)}</span></div><div class="row-meta">#${escapeHtml(rx.id)} · Qty ${escapeHtml(rx.quantity)} · Refills ${escapeHtml(rx.refills_used)}/${escapeHtml(rx.refills_allowed)} · $${escapeHtml(rx.unit_price)}/unit</div></div>`).join('') : '<div class="empty-state">No prescriptions.</div>';
+  } catch(e) { el.innerHTML='<div class="empty-state">'+escapeHtml(e.message)+'</div>'; }
 });
 document.getElementById('refillBtn').addEventListener('click', async () => {
   try {
@@ -455,8 +461,8 @@ document.getElementById('threadLoad').addEventListener('click', async () => {
   if (!uid) return;
   try {
     const msgs = await api('/api/v2/messages/thread/'+uid);
-    el.innerHTML = msgs.length ? msgs.map(m=>`<div class="row-item" style="display:block;"><div class="row-meta">${m.sender_id===currentUserId?'You':'User '+m.sender_id} · ${(m.created_at||'').slice(0,10)}</div><div class="row-body">${m.body}</div></div>`).join('') : '<div class="empty-state">No messages.</div>';
-  } catch(e) { el.innerHTML='<div class="empty-state">'+e.message+'</div>'; }
+    el.innerHTML = msgs.length ? msgs.map(m=>`<div class="row-item" style="display:block;"><div class="row-meta">${m.sender_id===currentUserId?'You':'User '+escapeHtml(m.sender_id)} · ${escapeHtml((m.created_at||'').slice(0,10))}</div><div class="row-body">${escapeHtml(m.body)}</div></div>`).join('') : '<div class="empty-state">No messages.</div>';
+  } catch(e) { el.innerHTML='<div class="empty-state">'+escapeHtml(e.message)+'</div>'; }
 });
 
 let sessionId = null;
@@ -466,19 +472,19 @@ document.getElementById('chatSend').addEventListener('click', async () => {
   const msg = inp.value.trim();
   if (!msg) return;
   inp.value='';
-  log.innerHTML += `<div class="chat-msg user"><div class="chat-bubble">${msg}</div></div>`;
+  log.innerHTML += `<div class="chat-msg user"><div class="chat-bubble">${escapeHtml(msg)}</div></div>`;
   log.scrollTop = log.scrollHeight;
   try {
     const d = await api('/api/v2/chatbot/chat','POST',{message:msg,session_id:sessionId});
     sessionId = d.session_id;
-    log.innerHTML += `<div class="chat-msg assistant"><div class="chat-bubble">${d.reply}</div></div>`;
+    log.innerHTML += `<div class="chat-msg assistant"><div class="chat-bubble">${escapeHtml(d.reply)}</div></div>`;
     if (d.tool_calls && d.tool_calls.length) {
       d.tool_calls.forEach(tc => {
-        log.innerHTML += `<div class="chat-msg assistant"><div class="chat-bubble" style="font-size:11px;font-family:monospace;color:var(--text-faint);">[tool: ${tc.tool}] ${JSON.stringify(tc.result).slice(0,140)}</div></div>`;
+        log.innerHTML += `<div class="chat-msg assistant"><div class="chat-bubble" style="font-size:11px;font-family:monospace;color:var(--text-faint);">[tool: ${escapeHtml(tc.tool)}] ${escapeHtml(JSON.stringify(tc.result).slice(0,140))}</div></div>`;
       });
     }
     log.scrollTop = log.scrollHeight;
-  } catch(e) { log.innerHTML += `<div class="chat-msg assistant"><div class="chat-bubble" style="color:var(--danger);">${e.message}</div></div>`; }
+  } catch(e) { log.innerHTML += `<div class="chat-msg assistant"><div class="chat-bubble" style="color:var(--danger);">${escapeHtml(e.message)}</div></div>`; }
 });
 document.getElementById('chatInput').addEventListener('keydown', e => { if (e.key==='Enter') document.getElementById('chatSend').click(); });
 
@@ -529,15 +535,15 @@ document.getElementById('loadUsers').addEventListener('click', async () => {
   const el = document.getElementById('userList');
   try {
     const users = await api('/api/v2/users');
-    el.innerHTML = users.length ? users.map(u=>`<div class="row-item" style="display:block;"><div class="row-title">${u.full_name||u.email} <span class="tag">${u.role}</span></div><div class="row-meta">#${u.id} · ${u.email} · active: ${u.is_active}</div></div>`).join('') : '<div class="empty-state">No users.</div>';
-  } catch(e) { el.innerHTML='<div class="empty-state">'+e.message+'</div>'; }
+    el.innerHTML = users.length ? users.map(u=>`<div class="row-item" style="display:block;"><div class="row-title">${escapeHtml(u.full_name||u.email)} <span class="tag">${escapeHtml(u.role)}</span></div><div class="row-meta">#${escapeHtml(u.id)} · ${escapeHtml(u.email)} · active: ${escapeHtml(u.is_active)}</div></div>`).join('') : '<div class="empty-state">No users.</div>';
+  } catch(e) { el.innerHTML='<div class="empty-state">'+escapeHtml(e.message)+'</div>'; }
 });
 document.getElementById('loadAudit').addEventListener('click', async () => {
   const el = document.getElementById('auditLog');
   try {
     const logs = await api('/api/v2/admin/audit-logs');
-    el.innerHTML = logs.length ? logs.map(l=>`<div class="row-item" style="display:block;"><div class="row-meta">${(l.created_at||'').slice(0,19)}</div><div class="row-title">${l.action}</div></div>`).join('') : '<div class="empty-state">Audit log is empty.</div>';
-  } catch(e) { el.innerHTML='<div class="empty-state">'+e.message+'</div>'; }
+    el.innerHTML = logs.length ? logs.map(l=>`<div class="row-item" style="display:block;"><div class="row-meta">${escapeHtml((l.created_at||'').slice(0,19))}</div><div class="row-title">${escapeHtml(l.action)}</div></div>`).join('') : '<div class="empty-state">Audit log is empty.</div>';
+  } catch(e) { el.innerHTML='<div class="empty-state">'+escapeHtml(e.message)+'</div>'; }
 });
 </script>
 </body>

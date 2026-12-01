@@ -2,7 +2,8 @@
 
 Use this document after completing your own reconnaissance and testing.
 It explains where each planted weakness exists and how to reproduce or verify
-it. The consolidated evidence report is [`okok.md`](okok.md).
+it. The consolidated evidence report is the
+[MEDIVULNX Pentest Report](<MEDIVULNX Pentest Report..md>).
 
 > [!IMPORTANT]
 > To reset, stop the API, delete `backend/medivulnx.db`, then run
@@ -68,6 +69,10 @@ CHAIN-01 (overlap with API-03/API-05), WS-01's conditional CSWSH claim,
 WEB-05 (a normal 422 response with no demonstrated sensitive disclosure),
 WEB-06 (UX-only), and API-12 (dependency candidate without a verified CVE).
 
+The full-project review also found an unintended dashboard DOM-XSS risk from
+rendering API-controlled text as HTML. Dashboard text output is now escaped;
+this was not part of the 30 intentionally vulnerable findings.
+
 ## Current validation status
 
 Use these evidence labels consistently:
@@ -81,12 +86,15 @@ Use these evidence labels consistently:
 - **Source-confirmed / not dynamically tested:** relevant code is present,
   but the runtime behavior or impact was not reproduced.
 
-The current evidence matrix records 19 of the 30 primary entries as having
-at least a limited behavior check. The remaining 11 lack exploit-specific
-current-build confirmation. Neither count means that every endpoint,
-prerequisite, impact, or end-to-end chain has been reproduced. Use the
-per-finding status below rather than interpreting a single count as a
-completion percentage.
+The current evidence matrix records 20 of the 30 primary entries as having
+at least a limited behavior check. Ten findings lack exploit-specific
+current-build confirmation in the assistant-run checks. The user-supplied
+`MEDIVULNX_11_Verified_Vulnerabilities.md` reports live results for 11 IDs;
+only RACE-01 was independently replayed in this validation pass. Treat the
+other supplied results as user-reported evidence, not independent
+reproduction. Neither count means every endpoint, prerequisite, impact, or
+end-to-end chain has been reproduced. Use the per-finding status below rather
+than interpreting a single count as a completion percentage.
 
 For a safe readiness check of the ordinary regression suite and local app
 availability, start the API and frontend as described in `README.md`, then
@@ -126,31 +134,32 @@ registration page were served successfully.
 Frontend-to-API browser integration was not tested because the frontend is
 configured for `localhost:8000`, an existing service that was left untouched.
 
-Of the 30 primary inventory entries, 19 have at least a limited current-build
-check of the vulnerability behavior recorded in the evidence log. The 11
-without exploit-specific current-build confirmation are API-01, API-07,
-LLM-01, LLM-02, LLM-03, DES-01, RACE-01, JWT-KID-01, CONSENT-01, WS-02, and
-NET-01. Their evidence is source review, prior assessment evidence, or both;
-do not describe them as reproduced on the current build.
+Of the 30 primary inventory entries, 20 have at least a limited current-build
+behavior check recorded in the evidence log. Ten lack exploit-specific
+confirmation from assistant-run current-build tests: API-01, API-07,
+LLM-01, LLM-02, LLM-03, DES-01, JWT-KID-01, CONSENT-01, WS-02, and NET-01.
+The supplied verification file reports these impacts as tested, but except
+for RACE-01 those results were not independently replayed here.
 
-A benign baseline pass also exercised the normal paths for those 11 in a
-fresh disposable environment: ordinary login and one invalid attempt;
-no-tool chatbot response; export/import of a server-generated backup;
-one sequential reward redemption; default mobile login; self-consent and
-token exchange; own-user WebSocket subscription; and ordinary proxy requests
-with `/admin` blocked. These baselines establish route/workflow readiness
-only, not the associated vulnerability impacts. The mobile-token default
-key alias mismatch was corrected by resolving `kid=default` to the existing
-`default.pem`; arbitrary `kid` paths remain unsanitized, so JWT-KID-01 is
-preserved.
+A benign baseline pass also exercised the normal paths for the formerly
+unconfirmed group in a fresh disposable environment: ordinary login and one
+invalid attempt; no-tool chatbot response; export/import of a server-generated
+backup; one sequential reward redemption; default mobile login; self-consent
+and token exchange; own-user WebSocket subscription; and ordinary proxy
+requests with `/admin` blocked. These baselines establish route/workflow
+readiness only, not the associated vulnerability impacts. The mobile-token
+default-key alias mismatch was corrected by resolving `kid=default` to the
+existing `default.pem`; arbitrary `kid` paths remain unsanitized, so
+JWT-KID-01 is preserved.
 
 This is not a full dynamic retest. No forged JWT, brute-force login sequence,
 external/private-target SSRF, unsafe pickle, template code-execution payload,
-race-condition test, prompt-injection/data-extraction test, or request-
-smuggling payload was run. The same applies to JWT-KID token forgery and
-cross-patient consent abuse. LLM-01 through LLM-03, DES-01, RACE-01, WS-02,
-and NET-01 therefore remain supported by source review and/or prior evidence,
-not by a current-build reproduction here. WEB-02 and WEB-03 were tested
+prompt-injection/data-extraction test, or request-smuggling payload was run.
+RACE-01 was independently reproduced in a disposable database on 2026-11-29:
+three simultaneous redemptions returned success against a synthetic
+100-point balance, with a final balance of 0. No application code was changed.
+The user-supplied file reports additional exploit results, but the other ten
+were not independently replayed here. WEB-02 and WEB-03 were tested
 through the browser with synthetic accounts: token storage/use and admin-role
 registration were observed, but no token theft or post-registration abuse
 was attempted. WS-01's prior handshake observation does not establish

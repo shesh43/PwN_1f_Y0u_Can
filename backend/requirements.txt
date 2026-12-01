@@ -10,6 +10,6 @@ requests==2.31.0
 websockets==17.4
 jinja2==3.1.4
 
-# VULN A06 (Vulnerable and Outdated Components): python-jose pinned deliberately
-# to 3.3.0 — not bumped to a patched line. Treat this as a planted finding:
-# confirm via `pip show python-jose` and a CVE lookup.
+# python-jose 3.3.0 is a dependency candidate, not a confirmed vulnerability
+# by version alone. Verify that an advisory affects this version and the
+# application's enabled features before assigning a finding.
