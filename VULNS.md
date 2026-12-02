@@ -89,12 +89,24 @@ Use these evidence labels consistently:
 The current evidence matrix records 20 of the 30 primary entries as having
 at least a limited behavior check. Ten findings lack exploit-specific
 current-build confirmation in the assistant-run checks. The user-supplied
-`MEDIVULNX_11_Verified_Vulnerabilities.md` reports live results for 11 IDs;
-only RACE-01 was independently replayed in this validation pass. Treat the
-other supplied results as user-reported evidence, not independent
-reproduction. Neither count means every endpoint, prerequisite, impact, or
-end-to-end chain has been reproduced. Use the per-finding status below rather
-than interpreting a single count as a completion percentage.
+sanitized results supplied on 2026-12-02 report live outcomes for 11 IDs; only
+RACE-01 was independently replayed in this validation pass. Treat the other
+results as user-reported evidence, not independent reproduction. Neither
+count means every endpoint, prerequisite, impact, or end-to-end chain has
+been reproduced. Use the per-finding status below rather than interpreting a
+single count as a completion percentage.
+
+On 2026-12-02, the user additionally supplied a sanitized summary claiming
+live exploit-impact results for all 11 IDs in a disposable, freshly seeded
+instance labelled `medivuln-x-api` v2.0.0, with NET-01 tested in its separate
+local lab. These are recorded as user-reported results; no exact source
+commit was provided. In particular, the reported JWT-KID-01 failure for a
+normal `kid=default` token conflicts with the current source's default-key
+alias and should be reconciled with the tested build before attributing the
+result to this revision. LLM-03 is supported by the same reported tool
+response as LLM-01, rather than a separate test run. The user's “FAIL”
+labels mean the security test observed the vulnerability; they are described
+as user-reported impact observed below to avoid ambiguity.
 
 For a safe readiness check of the ordinary regression suite and local app
 availability, start the API and frontend as described in `README.md`, then
@@ -152,14 +164,15 @@ default-key alias mismatch was corrected by resolving `kid=default` to the
 existing `default.pem`; arbitrary `kid` paths remain unsanitized, so
 JWT-KID-01 is preserved.
 
-This is not a full dynamic retest. No forged JWT, brute-force login sequence,
-external/private-target SSRF, unsafe pickle, template code-execution payload,
-prompt-injection/data-extraction test, or request-smuggling payload was run.
+This is not a full assistant-run dynamic retest. No forged JWT, brute-force
+login sequence, external/private-target SSRF, unsafe pickle,
+template code-execution payload, prompt-injection/data-extraction test, or
+request-smuggling payload was run by the assistant in that validation pass.
 RACE-01 was independently reproduced in a disposable database on 2026-11-29:
 three simultaneous redemptions returned success against a synthetic
 100-point balance, with a final balance of 0. No application code was changed.
-The user-supplied file reports additional exploit results, but the other ten
-were not independently replayed here. WEB-02 and WEB-03 were tested
+The user's 2026-12-02 summary reports exploit outcomes for the other ten, but
+they were not independently replayed here. WEB-02 and WEB-03 were tested
 through the browser with synthetic accounts: token storage/use and admin-role
 registration were observed, but no token theft or post-registration abuse
 was attempted. WS-01's prior handshake observation does not establish
