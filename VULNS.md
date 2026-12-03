@@ -164,6 +164,13 @@ default-key alias mismatch was corrected by resolving `kid=default` to the
 existing `default.pem`; arbitrary `kid` paths remain unsanitized, so
 JWT-KID-01 is preserved.
 
+On 2026-12-04, a fresh disposable instance also confirmed two limited
+current-build behaviors: an authenticated upload of a benign plain-text file
+was retrievable without authentication, and a harmless arithmetic expression
+in a synthetic record rendered as `49` in its summary. These findings were
+already among the 20 behavior-checked entries, so the 20/30 count is
+unchanged. No active content or template code-execution payload was tested.
+
 This is not a full assistant-run dynamic retest. No forged JWT, brute-force
 login sequence, external/private-target SSRF, unsafe pickle,
 template code-execution payload, prompt-injection/data-extraction test, or
