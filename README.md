@@ -6,6 +6,8 @@
 [![Python](https://img.shields.io/badge/Python-3.10%2B-blue)](https://www.python.org/)
 [![SQLite](https://img.shields.io/badge/SQLite-3-003B57)](https://sqlite.org/)
 [![Purpose](https://img.shields.io/badge/Purpose-Security%20Lab-red)](#scope-and-safety)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Tests](https://github.com/shesh43/PwN_1f_Y0u_Can/actions/workflows/tests.yml/badge.svg)](https://github.com/shesh43/PwN_1f_Y0u_Can/actions/workflows/tests.yml)
 
 MEDIVULN-X is a deliberately insecure, locally hosted electronic health
 platform. It combines a realistic web application, REST API, WebSocket
@@ -22,7 +24,7 @@ password recovery, FHIR consent, AI-assisted record actions, backup restore,
 wearable ingestion, and role administration.
 
 > [!CAUTION]
-> Run MEDIVULN-X only on an isolated machine or private lab network. It
+> Run MEDIVULN-X only locally, bound to loopback. It
 > contains remote code execution, authentication bypass, cross-patient data
 > exposure, unsafe deserialization, and deliberately weak security controls.
 > Never expose it to the internet or use real patient or identity data.
@@ -123,6 +125,14 @@ vulnerability has been reproduced.
 
 </details>
 
+### Quick learner demo
+
+This short storyboard follows a seeded patient from sign-in to their own
+synthetic records and the API documentation. It demonstrates normal
+navigation only; it is not evidence that a vulnerability was reproduced.
+
+![MEDIVULN-X local learner demo](frontend/medivulnx-demo.gif)
+
 ---
 
 ## Lab Dataset
@@ -144,8 +154,8 @@ The users include 7 patients, 3 doctors, 2 pharmacists, and 2 administrators.
 Seeded records contain fictional clinical narratives, which makes
 cross-account findings observable and avoids placeholder-only responses.
 
-Delete `backend/medivulnx.db` before seeding whenever you want a clean,
-pristine assessment environment.
+Use the backed-up clean-start command in Quick Start when you need to restore
+the pristine seeded database.
 
 ---
 
@@ -158,59 +168,70 @@ pristine assessment environment.
 - Two terminal windows
 - A browser and an HTTP testing tool such as Burp Suite or `curl`
 
-### Windows setup
+### One-command setup
+
+From the repository root, run one command for your platform. It creates a
+local `.venv`, installs the pinned backend requirements, and seeds the
+synthetic database only when no database exists.
+
+Windows:
 
 ```powershell
-cd medivuln-x
-py -3.10 -m venv venv
-.\venv\Scripts\Activate.ps1
-python -m pip install --upgrade pip
-python -m pip install -r backend\requirements.txt
-
-cd backend
-python seed.py
+py -3 tools\setup_lab.py
 ```
 
-If PowerShell blocks environment activation:
-
-```powershell
-Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
-.\venv\Scripts\Activate.ps1
-```
-
-### Linux/macOS setup
+Linux/macOS:
 
 ```bash
-cd medivuln-x
-python3 -m venv venv
-source venv/bin/activate
-pip install -r backend/requirements.txt
-
-cd backend
-python seed.py
+python3 tools/setup_lab.py
 ```
 
-### Run the application
+The setup command does not start servers. It leaves an existing
+`backend/medivulnx.db` untouched. To request a clean seeded database, stop the
+API and explicitly run:
+
+Windows:
+
+```powershell
+py -3 tools\setup_lab.py --clean
+```
+
+Linux/macOS:
+
+```bash
+python3 tools/setup_lab.py --clean
+```
+
+Before reseeding, `--clean` checks that no API is responding on
+`127.0.0.1:8000`, creates and integrity-checks a SQLite backup under
+`backend/backups/`, then replaces the local database with the ordinary seed.
+Keep or remove that backup yourself after confirming you no longer need it.
+If you run the API on a non-default port, stop it manually first. A failed
+backup leaves the existing database in place.
+
+### Start the application
 
 Run these commands from the repository root, using one terminal per service.
 Keep the API's working directory at `backend`: its SQLite URL is relative to
 the current directory, and the seed script creates `backend\medivulnx.db`.
 
-Terminal 1:
+Terminal 1 — API:
 
 ```powershell
 cd backend
-python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+..\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
-Terminal 2:
+Terminal 2 — frontend:
 
 ```powershell
 cd frontend
-python -m http.server 3000
+..\.venv\Scripts\python.exe -m http.server --bind 127.0.0.1 3000
 ```
 
-Open `http://localhost:3000`.
+On Linux/macOS, use `../.venv/bin/python` in each terminal instead of
+`.venv\Scripts\python.exe`, and start the frontend with
+`-m http.server --bind 127.0.0.1 3000`. Open `http://localhost:3000`.
 
 ### Verify the local services
 
@@ -230,16 +251,16 @@ finding-by-finding evidence status, see the verification section in
 
 For one repeatable command that runs the focused backend tests and checks
 the expected local API health/docs and frontend endpoints, use a third
-terminal from the repository root with the project environment active:
+terminal from the repository root:
 
 ```powershell
-python tools\check_readiness.py
+.venv\Scripts\python.exe tools\check_readiness.py
 ```
 
-On Linux/macOS, from the repository root, run:
+On Linux/macOS:
 
 ```bash
-python3 tools/check_readiness.py
+.venv/bin/python tools/check_readiness.py
 ```
 
 The checker does not start or stop services, submit exploit payloads, or
@@ -253,39 +274,41 @@ use, do not launch a second copy on top of the existing service. Stop the
 service you started earlier, or deliberately update the frontend API URL and
 matching server port before using alternate ports.
 
-To completely reset the environment:
+### Troubleshooting
 
-```powershell
-# From the repository root. Stop the API server first.
-Remove-Item -LiteralPath .\backend\medivulnx.db -ErrorAction SilentlyContinue
-Push-Location .\backend
-python seed.py
-Pop-Location
-```
+| Symptom | What to check |
+|---|---|
+| Python version rejected | Install Python 3.10 or later, then rerun the setup command. |
+| Dependency installation fails | Check network access to the package index and rerun setup; it reuses `.venv`. |
+| Port 3000 or 8000 is occupied | Do not start a duplicate service. Stop the service you started, or resolve the port conflict before continuing. |
+| Existing data appears after setup | This is intentional: setup preserves an existing database. Stop the API and use `--clean` only when you want a fresh seed; the script saves a verified backup first. |
+| Clean start says the API is running | Stop the API process using its terminal. If it uses another port, stop it manually before retrying. |
+| PowerShell cannot find `py` | Install Python with the Windows Python launcher, or run the script with `python` if that interpreter is Python 3.10+. |
 
-For Linux/macOS, from the repository root:
+If setup reports an error, keep the full error output when asking for help.
+Do not delete the database manually as a shortcut; use the explicit backed-up
+clean-start command.
 
-```bash
-# Stop the API server first.
-rm -f backend/medivulnx.db
-(cd backend && python seed.py)
-```
+## Guided Learning Paths
 
-Resetting deletes only the app's local SQLite database at the documented
-path, then recreates its ordinary seeded data. Do not delete a database while
-the API is running, and do not point the lab at personal or production data.
+Follow the [beginner-to-advanced learning paths](LEARNING-PATHS.md) for a
+safe platform tour, source-based trust-boundary review, and defensive test
+planning using synthetic data.
 
 ### Run focused tests
 
-From the `backend` directory, with the project environment active:
+From the `backend` directory:
 
 ```powershell
-python -m unittest discover -s tests -v
+..\.venv\Scripts\python.exe -m unittest discover -s tests -v
 ```
 
-The focused suite currently has three tests: two for password-reset token
-handling and one for the normal default mobile-token path. It does not test
-the intentional `kid` path traversal or constitute a dynamic retest of every
+On Linux/macOS, use `../.venv/bin/python` instead of the Windows executable path.
+
+The focused suite currently has seven tests: two for password-reset token
+handling, one for the normal default mobile-token path, and four for setup
+safety (database backup/reset and the API-port guard). It does not test the
+intentional `kid` path traversal or constitute a dynamic retest of every
 vulnerability. A passing test run means only those listed tests passed.
 
 The inventory distinguishes 30 primary entries (29 application findings
@@ -417,12 +440,22 @@ Prefer “the server does not compare `record.owner_id` with
 ## Scope and Safety
 
 MEDIVULN-X is for isolated, authorized security research and education.
-Do not deploy it as a demonstration, internet-facing service, or container
-with host-level privileges. Do not reuse its authentication, CORS,
-deserialization, OAuth, template, or AI tool patterns in production.
+Bind services to loopback as documented. Do not expose the app or the
+standalone lab to the internet or a shared network, and do not run it with
+host-level privileges. Use only synthetic data and systems you own or are
+explicitly authorized to test. Do not reuse its intentionally unsafe
+authentication, CORS, deserialization, OAuth, template, or AI-tool patterns
+in production.
 
-All names and clinical records are fictional. The application does not
-process real patient data.
+All seeded names and clinical records are fictional. Keep real patient,
+identity, or other sensitive data out of the lab and its logs, screenshots,
+and reports.
+
+## License
+
+MEDIVULN-X is licensed under the [MIT License](LICENSE). This license applies
+to this repository's project code and documentation. Third-party dependencies
+retain their own licenses and notices.
 
 ---
 
@@ -439,3 +472,15 @@ process real patient data.
 
 The stack is intentionally small so that deployment complexity does not
 hide the application security decisions that matter.
+
+---
+
+## Maintenance and Support
+
+| Signal | Current status |
+|---|---|
+| Supported platforms | Windows, Linux, and macOS local development |
+| Python | Python 3.10+ documented; workflow matrix targets 3.10–3.13 |
+| Automated tests | Push/pull-request workflow configured; see the badge above for the latest run status |
+| Releases | [No GitHub releases published](https://github.com/shesh43/PwN_1f_Y0u_Can/releases) as checked on 2026-12-04; source is available from the default branch |
+| Contributions | See [CONTRIBUTING.md](CONTRIBUTING.md) for scope, safety, and test requirements |
